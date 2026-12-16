@@ -1,3 +1,4 @@
+style: facts
 image: find Great Wave off Kanagawa Hokusai | THE *GREAT WAVE* ISN'T A PAINTING | Hokusai · around 1831
 🌊 Hokusai's Great Wave is a woodblock print. Thousands of copies were printed from carved wooden blocks, and that's why many museums around the world own an original.
 
@@ -5,9 +6,26 @@ Which museum would you visit to see it? 👇
 
 #art #Hokusai #GreatWave #masterpiece
 ---
-image: find Beethoven portrait Stieler | BEETHOVEN WROTE HIS *9TH SYMPHONY* WHILE ALMOST DEAF | Vienna · 1824
-🎶 At the premiere he couldn't hear the applause, so a singer turned him around to see the audience cheering.
+style: news
+label: MANGA NEWS
+image: card | *ONE PIECE* TAKES THE TOP TWO SPOTS IN ORICON'S 2026 MANGA RANKING | Vol. 115 and 114 · about 1.1M copies each
+📚 Oricon's 2026 yearly manga chart is out, and One Piece volumes 115 and 114 took first and second place. It's the 13th time the series has held both top spots.
 
-What's the one piece of classical music everyone knows? 👇
+Have you read the latest volume? 👇
 
-#music #Beethoven #masterpiece
+#OnePiece #manga #animenews
+---
+style: ranking
+image: find Mona Lisa Louvre Leonardo | Mona Lisa
+image: find Great Wave off Kanagawa Hokusai | The Great Wave
+image: find Van Gogh Starry Night | Starry Night
+image: find Edvard Munch The Scream 1893 | The Scream
+🎨 4 masterpieces, from oldest to newest:
+#1 Mona Lisa (early 1500s)
+#2 The Great Wave (around 1831)
+#3 The Starry Night (1889)
+#4 The Scream (1893)
+
+Which one would you hang on your wall? 👇
+
+#art #masterpiece

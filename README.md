@@ -61,18 +61,40 @@ automatically. If it ever expires, repeat step 2 and update the secret.
 (the text posts stay at 09:00). Both never run at the same time.
 Any post in either queue can have a picture: text shows on top, picture below.
 
-### News-style posts (picture + headline)
-Each `image:` line can carry a headline. The picture fills the card, the bottom
-fades to dark, and the headline is written in bold capitals with the DIM label:
+### Three post styles - choose one per post with a `style:` line
+Put `style:` (and for news, `label:`) at the very top of a post, before the `image:` lines.
+No `style:` line = `facts`.
 
+**A - `style: facts`** (photo + red highlighted headline + gold "DIVE INTO MASTERPIECES" line)
 ```
-image: find Neil Young concert | ROCK LEGEND *NEIL YOUNG* SUES | Rolling news
-Your caption here... #music
+style: facts
+image: find Great Wave Hokusai | THE *GREAT WAVE* ISN'T A PAINTING | Hokusai · around 1831
+Caption text... #art
 ```
-- `| HEADLINE` - the big text. Put *stars* around words to highlight them in red.
-- `| small line` - optional third part, shown in gold under the headline (a date, a source).
-- **Carousel:** write 2-20 `image:` lines in one post. People swipe through them,
-  and every slide except the last gets a SWIPE badge.
+
+**B - `style: news`** (white category pill + yellow highlighted headline + DIM logo at the bottom)
+```
+style: news
+label: ANIME NEWS
+image: images/frieren.jpg | *FRIEREN* SEASON 2 IS OUT NOW | Streaming worldwide
+Caption text... #anime
+```
+
+**C - `style: ranking`** (2-16 pictures in ONE image, each with its name and a big #1, #2...)
+```
+style: ranking
+image: find Mona Lisa Louvre | Mona Lisa
+image: find Van Gogh Starry Night | Starry Night
+image: find Munch The Scream | The Scream
+image: find Great Wave Hokusai | The Great Wave
+Caption text... #art
+```
+4 pictures = 2x2 grid, up to 9 = 3x3, up to 16 = 4x4.
+
+### Headline rules (styles A and B)
+- `image: SOURCE | HEADLINE | small line` - the small line is optional (date, source).
+- Put *stars* around words to highlight them (red in A, yellow in B).
+- **Carousel:** write 2-20 `image:` lines in one post. Slides get a SWIPE badge.
 
 ### Where the picture comes from (the part before the first `|`)
 | Source | What happens |

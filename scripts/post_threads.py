@@ -8,6 +8,7 @@ After a successful publish the post is moved to the matching posted file.
 Which queue is used comes from QUEUE_FILE (default posts/queue.txt).
 """
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -54,6 +55,8 @@ def load_queue():
 def parse(post):
     """Split a post into its text and its list of picture links (0 to 20)."""
     lines = post.split("\n")
+    if re.match(r"^(style|label|card-title):", lines[0].strip(), re.I):
+        sys.exit("Post not prepared yet. Run scripts/prepare_image.py first.")
     images = []
     while lines and lines[0].strip().lower().startswith("image:"):
         value = lines.pop(0).split(":", 1)[1].strip()

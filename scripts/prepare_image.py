@@ -1,6 +1,7 @@
 """Get the pictures for the next post in a queue, before it is published.
 
-A post starts with one or more `image:` lines. One line = a single picture,
+A post can start with `style: facts|news|ranking` and `label: ...` lines
+(see README), then one or more `image:` lines. One line = a single picture,
 2 to 20 lines = a swipeable carousel. Each line is:
 
   image: SOURCE
@@ -326,6 +327,116 @@ def load_picture(kind, value):
         return None
 
 
+# ---------- 5. style B: category pill (news) ----------
+YELLOW = (255, 204, 0)
+
+
+def split_words(headline):
+    words = []
+    for k, part in enumerate(re.split(r"\*", headline.upper())):
+        for w in part.split():
+            words.append((w, k % 2 == 1))
+    return words
+
+
+def layout(d, words, fnt, width):
+    space = d.textlength(" ", font=fnt)
+    lines, line, wd = [], [], 0
+    for w, hl in words:
+        wl = d.textlength(w, font=fnt)
+        if line and wd + space + wl > width:
+            lines.append(line)
+            line, wd = [], 0
+        wd += (space if line else 0) + wl
+        line.append((w, hl, wl))
+    if line:
+        lines.append(line)
+    return lines, space
+
+
+def pill_card(photo, label, headline, footer, out, swipe=False):
+    W, H, M = 1080, 1350, 70
+    img = cover(photo, W, H) if photo else Image.new("RGB", (W, H), (22, 22, 28))
+    fade = Image.new("L", (1, H))
+    for y in range(H):
+        t = (y - H * 0.42) / (H * 0.58)
+        fade.putpixel((0, y), int(255 * min(1, max(0, t)) ** 0.8 * 0.95))
+    img = Image.composite(Image.new("RGB", (W, H), (6, 6, 8)), img, fade.resize((W, H)))
+    d = ImageDraw.Draw(img)
+    if swipe:
+        d.text((50, 60), "SWIPE LEFT", font=font("DejaVuSans-Bold.ttf", 26), fill=(255, 255, 255))
+
+    words = split_words(headline)
+    size = 88
+    while True:
+        hf = font("DejaVuSansCondensed-Bold.ttf", size)
+        lines, space = layout(d, words, hf, W - 2 * M)
+        if len(lines) <= 4 or size <= 52:
+            break
+        size -= 6
+    lh = int(size * 1.14)
+    y = H - 170 - ((90 if label else 0) + lh * len(lines) + (60 if footer else 0))
+
+    if label:
+        pf = font("DejaVuSans-Bold.ttf", 26)
+        pw = d.textlength(label.upper(), font=pf)
+        d.rounded_rectangle((W / 2 - pw / 2 - 28, y, W / 2 + pw / 2 + 28, y + 54), radius=27, fill=(255, 255, 255))
+        d.text((W / 2, y + 27), label.upper(), font=pf, fill=(10, 10, 10), anchor="mm")
+        y += 90
+    for line in lines:
+        total = sum(wl for *_, wl in line) + space * (len(line) - 1)
+        x = (W - total) / 2
+        for w, hl, wl in line:
+            d.text((x, y + lh / 2), w, font=hf, fill=YELLOW if hl else (255, 255, 255), anchor="lm")
+            x += wl + space
+        y += lh
+    if footer:
+        d.text((W / 2, y + 30), footer.upper() + "  \u00bb", font=font("DejaVuSans-Bold.ttf", 24),
+               fill=(255, 255, 255), anchor="mm")
+    d.line((M, H - 75, W / 2 - 70, H - 75), fill=(120, 120, 120), width=2)
+    d.line((W / 2 + 70, H - 75, W - M, H - 75), fill=(120, 120, 120), width=2)
+    d.ellipse((W / 2 - 40, H - 115, W / 2 + 40, H - 35), fill=BG, outline=GOLD, width=3)
+    d.text((W / 2, H - 75), "DIM", font=font("DejaVuSerif-Bold.ttf", 24), fill=CREAM, anchor="mm")
+    IMAGES.mkdir(exist_ok=True)
+    img.save(out, "JPEG", quality=90)
+    return out
+
+
+# ---------- 6. style C: ranking grid ----------
+RANK_COLORS = [(255, 214, 90), (150, 200, 255), (255, 140, 170), (160, 240, 170)]
+
+
+def grid_card(items, out):
+    """items: list of (photo or None, name). 2-16 pictures in one image."""
+    W, H = 1080, 1350
+    n = len(items)
+    cols = 2 if n <= 4 else 3 if n <= 9 else 4
+    rows = math.ceil(n / cols)
+    tw, th = W // cols, H // rows
+    img = Image.new("RGB", (W, H), (10, 10, 12))
+    scale = 2 / cols  # text smaller in bigger grids
+    nf = font("DejaVuSansCondensed-Bold.ttf", int(44 * scale))
+    rf = font("DejaVuSansCondensed-Bold.ttf", int(110 * scale))
+    for i, (photo, name) in enumerate(items):
+        x, y = (i % cols) * tw, (i // cols) * th
+        tile = cover(photo, tw, th) if photo else Image.new("RGB", (tw, th), (30, 32, 40))
+        fade = Image.new("L", (1, th))
+        for yy in range(th):
+            t = (yy - th * 0.45) / (th * 0.55)
+            fade.putpixel((0, yy), int(255 * min(1, max(0, t)) * 0.9))
+        tile = Image.composite(Image.new("RGB", (tw, th), (0, 0, 0)), tile, fade.resize((tw, th)))
+        img.paste(tile, (x, y))
+        d = ImageDraw.Draw(img)
+        d.text((x + tw / 2, y + th - int(170 * scale)), name.upper(), font=nf, fill=(255, 255, 255), anchor="mm")
+        d.text((x + tw / 2, y + th - int(85 * scale)), f"#{i + 1}", font=rf,
+               fill=RANK_COLORS[i % len(RANK_COLORS)], anchor="mm")
+        d.text((x + tw / 2, y + int(28 * scale) + 6), "DIM", font=font("DejaVuSerif-Bold.ttf", int(26 * scale) + 4),
+               fill=(255, 255, 255), anchor="mm")
+    IMAGES.mkdir(exist_ok=True)
+    img.save(out, "JPEG", quality=90)
+    return out
+
+
 # ---------- main ----------
 def resolve(source, caption, name):
     """Return (kind, value, credit) for a SOURCE; kind is url, path or None."""
@@ -347,20 +458,37 @@ def resolve(source, caption, name):
     return None, None, ""
 
 
+STYLES = ("facts", "news", "ranking")
+
+
 def main():
     posts = load()
     if not posts:
         print("Queue is empty.")
         return
     lines = posts[0].split("\n")
+
+    # optional header lines (any order) before the image lines
+    style, label = "facts", ""
+    while lines and re.match(r"^(style|label):", lines[0].strip(), re.I):
+        key, _, val = lines.pop(0).partition(":")
+        if key.strip().lower() == "style":
+            style = val.strip().lower()
+            if style not in STYLES:
+                sys.exit(f"Unknown style '{style}'. Use one of: {', '.join(STYLES)}")
+        else:
+            label = val.strip()
+
     specs = []
     while lines and lines[0].strip().lower().startswith("image:"):
         specs.append(lines.pop(0).split(":", 1)[1].strip())
     if not specs:
+        posts[0] = "\n".join(lines).strip()
+        save(posts)
         print("Next post has no picture request.")
         return
     if len(specs) > 20:
-        sys.exit("A carousel can have at most 20 pictures.")
+        sys.exit("A post can have at most 20 pictures.")
     title_override = ""
     if lines and lines[0].lower().startswith("card-title:"):
         title_override = lines.pop(0).split(":", 1)[1].strip()
@@ -368,37 +496,52 @@ def main():
     base = slug(title_override or plain(caption)[:60])
 
     results, credits = [], []
-    for n, spec in enumerate(specs, 1):
-        parts = [p.strip() for p in spec.split("|")]
-        source, headline = parts[0], parts[1] if len(parts) > 1 else ""
-        sub = parts[2] if len(parts) > 2 else ""
-        name = f"{base}-{n}" if len(specs) > 1 else base
-        plain_file = not headline and not source.lower().startswith(("find", "ai", "card", "none"))
-        if plain_file:
-            results.append(source)  # own file or link: used as it is
-            continue
-        kind, value, credit = resolve(source, caption, name)
-        if headline:
-            photo = load_picture(kind, value) if kind else None
-            out = headline_card(photo, headline, sub, IMAGES / f"{name}-news.jpg",
-                                swipe=len(specs) > 1 and n < len(specs))
-            results.append(out.as_posix())
-        elif kind:
-            results.append(value)
-        else:
-            if source.lower() not in ("card", "none"):
-                print("Falling back to a DIM card.")
-            title, body = card_text(caption, title_override)
-            results.append(card(title, body, name).as_posix())
-        if credit and kind and credit not in credits:
-            credits.append(credit)
+
+    if style == "ranking":
+        if not 2 <= len(specs) <= 16:
+            sys.exit("A ranking needs 2 to 16 image lines.")
+        items = []
+        for n, spec in enumerate(specs, 1):
+            parts = [p.strip() for p in spec.split("|")]
+            kind, value, credit = resolve(parts[0], caption, f"{base}-{n}")
+            items.append((load_picture(kind, value) if kind else None, parts[1] if len(parts) > 1 else ""))
+            if credit and credit not in credits:
+                credits.append(credit)
+        results.append(grid_card(items, IMAGES / f"{base}-ranking.jpg").as_posix())
+    else:
+        for n, spec in enumerate(specs, 1):
+            parts = [p.strip() for p in spec.split("|")]
+            source, headline = parts[0], parts[1] if len(parts) > 1 else ""
+            sub = parts[2] if len(parts) > 2 else ""
+            name = f"{base}-{n}" if len(specs) > 1 else base
+            swipe = len(specs) > 1 and n < len(specs)
+            if not headline and not source.lower().startswith(("find", "ai", "card", "none")):
+                results.append(source)  # own file or link: used as it is
+                continue
+            kind, value, credit = resolve(source, caption, name)
+            if headline:
+                photo = load_picture(kind, value) if kind else None
+                if style == "news":
+                    out = pill_card(photo, label, headline, sub, IMAGES / f"{name}-news.jpg", swipe)
+                else:
+                    out = headline_card(photo, headline, sub, IMAGES / f"{name}-facts.jpg", swipe)
+                results.append(out.as_posix())
+            elif kind:
+                results.append(value)
+            else:
+                if source.lower() not in ("card", "none"):
+                    print("Falling back to a DIM card.")
+                title, body = card_text(caption, title_override)
+                results.append(card(title, body, name).as_posix())
+            if credit and kind and credit not in credits:
+                credits.append(credit)
 
     for c in credits:
         if len(caption) + len(c) + 2 <= LIMIT:
             caption = f"{caption}\n\n{c}"
     posts[0] = "\n".join(f"image: {r}" for r in results) + "\n" + caption
     save(posts)
-    print("Pictures ready:\n  " + "\n  ".join(results))
+    print(f"Style: {style}. Pictures ready:\n  " + "\n  ".join(results))
 
 
 if __name__ == "__main__":
