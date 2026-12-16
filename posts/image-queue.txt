@@ -1,10 +1,3 @@
-image: images/new-record-according-to-oricon-all-115-v-news.jpg
-📚 New record: according to Oricon, all 115 volumes of One Piece have now passed one million copies each in Japan. No other manga has done this.
-
-Which volume is your favourite? 👇
-
-#OnePiece
----
 style: facts
 image: images/naruto1.jpeg | *NARUTO* RAN FOR 15 YEARS AND 700 CHAPTERS | Weekly Shōnen Jump · 1999–2014
 🍥 Naruto's manga ran in Weekly Shōnen Jump from 1999 to 2014: 700 chapters, collected in 72 volumes.
