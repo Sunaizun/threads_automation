@@ -1,8 +1,8 @@
 """Publish the next post from a queue file to Threads.
 
 Posts in the queue are separated by a line containing only `---`.
-A post may start with an optional line `image: ...`, either a full public URL
-(https://...) or a path to a picture in this repo (images/ghibli.jpg).
+A post may start with up to 20 `image: ...` lines (more than one = a carousel),
+each a full public URL (https://...) or a path to a picture in this repo.
 After a successful publish the post is moved to the matching posted file.
 
 Which queue is used comes from QUEUE_FILE (default posts/queue.txt).
@@ -52,12 +52,17 @@ def load_queue():
 
 
 def parse(post):
+    """Split a post into its text and its list of picture links (0 to 20)."""
     lines = post.split("\n")
-    image = None
-    if lines[0].lower().startswith("image:"):
-        image = image_url(lines[0].split(":", 1)[1].strip())
-        lines = lines[1:]
-    return "\n".join(lines).strip(), image
+    images = []
+    while lines and lines[0].strip().lower().startswith("image:"):
+        value = lines.pop(0).split(":", 1)[1].strip()
+        if "|" in value or value.lower().split(" ")[0] in ("find", "ai", "card", "none"):
+            sys.exit(f"Picture not prepared yet: '{value}'. Run scripts/prepare_image.py first.")
+        images.append(image_url(value))
+    if len(images) > 20:
+        sys.exit("A carousel can have at most 20 pictures.")
+    return "\n".join(lines).strip(), images
 
 
 def call(method, path, **params):
@@ -68,24 +73,37 @@ def call(method, path, **params):
     return r.json()
 
 
-def publish(text, image):
-    if image:
-        container = call("POST", f"{USER_ID}/threads",
-                         media_type="IMAGE", image_url=image, text=text)
-    else:
-        container = call("POST", f"{USER_ID}/threads",
-                         media_type="TEXT", text=text)
-    cid = container["id"]
-
-    # Wait until Threads has processed the container (Meta suggests ~30 s).
-    for _ in range(12):
-        time.sleep(5 if not image else 10)
+def wait_ready(cid, delay):
+    """Wait until Threads has processed a container (Meta suggests ~30 s)."""
+    for _ in range(18):
+        time.sleep(delay)
         status = call("GET", cid, fields="status,error_message")
         if status.get("status") == "FINISHED":
-            break
+            return
         if status.get("status") in ("ERROR", "EXPIRED"):
             sys.exit(f"Container failed: {status}")
+    sys.exit(f"Threads took too long to process container {cid}.")
 
+
+def publish(text, images):
+    if not images:
+        cid = call("POST", f"{USER_ID}/threads", media_type="TEXT", text=text)["id"]
+        wait_ready(cid, 5)
+    elif len(images) == 1:
+        cid = call("POST", f"{USER_ID}/threads", media_type="IMAGE",
+                   image_url=images[0], text=text)["id"]
+        wait_ready(cid, 10)
+    else:
+        children = []
+        for url in images:
+            item = call("POST", f"{USER_ID}/threads", media_type="IMAGE",
+                        image_url=url, is_carousel_item="true")["id"]
+            children.append(item)
+        for item in children:
+            wait_ready(item, 5)
+        cid = call("POST", f"{USER_ID}/threads", media_type="CAROUSEL",
+                   children=",".join(children), text=text)["id"]
+        wait_ready(cid, 5)
     return call("POST", f"{USER_ID}/threads_publish", creation_id=cid)["id"]
 
 
@@ -96,16 +114,19 @@ def main():
         return
 
     post = queue[0]
-    text, image = parse(post)
+    text, images = parse(post)
     if len(text) > 500:
         sys.exit(f"Post is {len(text)} characters; Threads allows 500.")
 
-    print(f"Next post:\n{text}\n(image: {image})")
+    kind = "carousel" if len(images) > 1 else "image" if images else "text"
+    print(f"Next post ({kind}):\n{text}")
+    for url in images:
+        print(f"  picture: {url}")
     if DRY_RUN:
         print("DRY_RUN is on - not publishing.")
         return
 
-    media_id = publish(text, image)
+    media_id = publish(text, images)
     print(f"Published! Threads media id: {media_id}")
 
     QUEUE.write_text(SEP.join(queue[1:]) + ("\n" if queue[1:] else ""),

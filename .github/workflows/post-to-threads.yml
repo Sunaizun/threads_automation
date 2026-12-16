@@ -3,16 +3,16 @@ name: Post to Threads
 on:
   schedule:
     # Times are UTC. 04:00 UTC = 09:00 in Kazakhstan (UTC+5). Edit as you like.
-    - cron: "0 4 * * *"
+    - cron: "0 04 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Only show the next post, don't publish"
+        description: "Only show the next post and its picture, don't publish"
         type: boolean
         default: false
 
 permissions:
-  contents: write   # lets the workflow move the post from queue.txt to posted.txt
+  contents: write   # lets the workflow save pictures and update the queue
 
 concurrency:
   group: threads-post
@@ -21,6 +21,9 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
+    env:
+      QUEUE_FILE: posts/queue.txt
+      DRY_RUN: ${{ inputs.dry_run || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,21 +31,38 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install requests
+      - run: pip install requests pillow
+
+      - name: Set up git
+        run: |
+          git config user.name "threads-bot"
+          git config user.email "threads-bot@users.noreply.github.com"
+
+      - name: Get the picture (find / card / ai)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python scripts/prepare_image.py
+
+      - name: Upload the picture so Threads can download it
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git add posts/ images/
+          if ! git diff --cached --quiet; then
+            git commit -m "Prepare picture [skip ci]"
+            git pull --rebase
+            git push
+            sleep 10
+          fi
 
       - name: Publish next post
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
-          QUEUE_FILE: posts/queue.txt
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: python scripts/post_threads.py
 
       - name: Save queue changes
         if: ${{ inputs.dry_run != true }}
         run: |
-          git config user.name "threads-bot"
-          git config user.email "threads-bot@users.noreply.github.com"
           git add posts/
           git diff --cached --quiet || git commit -m "Posted to Threads [skip ci]"
           git pull --rebase

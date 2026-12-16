@@ -58,20 +58,48 @@ automatically. If it ever expires, repeat step 2 and update the secret.
 
 ## Image posts (second schedule)
 `post-images.yml` posts from `posts/image-queue.txt` every day at 18:00 Kazakhstan time
-(the text posts stay at 09:00). Both use the same script and never run at the same time.
+(the text posts stay at 09:00). Both never run at the same time.
+Any post in either queue can have a picture: text shows on top, picture below.
 
-1. Put the picture in the `images/` folder (JPEG or PNG, under 8 MB; 1080×1350 looks best).
-2. Add a post to `posts/image-queue.txt` with the picture's path on the first line:
-   ```
-   image: images/my-picture.png
-   Your caption here #hashtags
-   ```
-3. Commit and push.
+### News-style posts (picture + headline)
+Each `image:` line can carry a headline. The picture fills the card, the bottom
+fades to dark, and the headline is written in bold capitals with the DIM label:
 
-**The repo must be public** for this, because Threads downloads the picture from
-GitHub's public link. Your token stays safe: secrets are never visible, even in a
-public repo. Only the files (posts, pictures, script) become visible.
-If you'd rather keep the repo private, use a full public link instead:
-`image: https://...` (from any image host).
+```
+image: find Neil Young concert | ROCK LEGEND *NEIL YOUNG* SUES | Rolling news
+Your caption here... #music
+```
+- `| HEADLINE` - the big text. Put *stars* around words to highlight them in red.
+- `| small line` - optional third part, shown in gold under the headline (a date, a source).
+- **Carousel:** write 2-20 `image:` lines in one post. People swipe through them,
+  and every slide except the last gets a SWIPE badge.
+
+### Where the picture comes from (the part before the first `|`)
+| Source | What happens |
+|---|---|
+| `images/my-picture.jpg` | your own file from the `images/` folder |
+| `https://...` | a picture from a public link |
+| `find Great Wave Hokusai` | a **free** picture from Wikimedia Commons (public domain or Creative Commons); the photo credit is added to the post |
+| `ai a stormy sea at dawn` | an AI picture (needs the `OPENAI_API_KEY` secret; costs money) |
+| `card` | no photo: dark background. Without a headline it draws a "Did you know?" card from the post text |
+
+If a picture can't be found or made, the card is still made on a dark background,
+so a post never goes out broken. A dry run shows every picture that was chosen.
+
+Tips:
+- `find` works best for art, nature, history, places and well-known people.
+- Anime and film stills, posters and character art belong to the studios and are
+  not on Wikimedia. To use them, download the picture yourself, put it in `images/`
+  and use its path (your choice and your responsibility). `card` is the safe option.
+- Search words are best in English and specific: `find Van Gogh Starry Night`.
+
+### The repo must be public
+Threads downloads pictures from GitHub's public link (`card`, `ai` and your own files).
+Secrets (your token) stay hidden even in a public repo.
+Settings - General - Danger Zone - Change visibility - Public.
+
+### Optional: AI pictures
+1. Create an API key at https://platform.openai.com (needs a payment method).
+2. Add it as the repo secret `OPENAI_API_KEY`.
 
 Only post pictures you made yourself or have the right to use.
