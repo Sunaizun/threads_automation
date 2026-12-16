@@ -16,7 +16,7 @@ SOURCE can be:
   card                      no photo (dark background)
 
 With a HEADLINE, a news-style card is made: the photo fills the frame, a dark
-fade at the bottom, the DIM label and the headline in bold capitals.
+fade at the bottom, the brand label and the headline in bold capitals.
 Put *stars* around words to highlight them: *SPIRITED AWAY* WON AN OSCAR.
 Without a headline, `card` draws a "Did you know?" card from the post text.
 
@@ -39,10 +39,28 @@ QUEUE = Path(os.environ.get("QUEUE_FILE") or "posts/queue.txt")
 SEP = "\n---\n"
 IMAGES = Path("images")
 FONTS = Path("fonts")
-UA = {"User-Agent": "DIM-threads-autoposter/1.0 (GitHub Actions; personal use)"}
+UA = {"User-Agent": "MyAnime-threads-autoposter/1.0 (GitHub Actions; personal use)"}
 LIMIT = 500
 
-BG, GOLD, CREAM = (14, 17, 22), (232, 176, 75), (245, 235, 221)
+BG, GOLD, CREAM = (12, 16, 25), (28, 208, 232), (255, 255, 255)  # logo navy, logo cyan, white
+BRAND = (os.environ.get("BRAND_NAME") or "MY ANIME").upper()
+BADGE = Path("brand/badge.png")
+
+
+def badge(img, cx, cy, r, ring=4):
+    """Round brand badge: the eye from the logo, or the brand initials."""
+    d = ImageDraw.Draw(img)
+    if BADGE.exists():
+        logo = Image.open(BADGE).convert("RGB").resize((2 * r, 2 * r), Image.LANCZOS)
+        mask = Image.new("L", (2 * r, 2 * r), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 2 * r - 1, 2 * r - 1), fill=255)
+        img.paste(logo, (int(cx - r), int(cy - r)), mask)
+    else:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=BG)
+        initials = "".join(w[0] for w in BRAND.split())[:3]
+        d.text((cx, cy), initials, font=font("DejaVuSans-Bold.ttf", int(r * 0.7)), fill=CREAM, anchor="mm")
+    if ring:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=GOLD, width=ring)
 
 
 # ---------- queue helpers ----------
@@ -138,7 +156,7 @@ def ai(prompt, name):
         return None
 
 
-# ---------- 3. draw a DIM fact card ----------
+# ---------- 3. draw a brand fact card ----------
 def font(name, size):
     return ImageFont.truetype(str(FONTS / name), size)
 
@@ -163,9 +181,8 @@ def card(title, body, name):
     W, H, M = 1080, 1350, 110
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.ellipse((W / 2 - 82, 68, W / 2 + 82, 232), outline=GOLD, width=4)
-    d.text((W / 2, 150), "DIM", font=font("DejaVuSerif-Bold.ttf", 46), fill=CREAM, anchor="mm")
-    d.text((W / 2, H - 80), "DIVE INTO MASTERPIECES", font=font("DejaVuSans-Bold.ttf", 26),
+    badge(img, W / 2, 150, 82)
+    d.text((W / 2, H - 80), BRAND, font=font("DejaVuSans-Bold.ttf", 26),
            fill=GOLD, anchor="mm")
 
     size = 92
@@ -246,9 +263,8 @@ def headline_card(photo, headline, sub, out, swipe=False):
     img = Image.composite(black, img, fade.resize((W, H)))
     d = ImageDraw.Draw(img)
 
-    # DIM badge top-left
-    d.ellipse((40, 40, 150, 150), fill=BG, outline=GOLD, width=4)
-    d.text((95, 95), "DIM", font=font("DejaVuSerif-Bold.ttf", 34), fill=CREAM, anchor="mm")
+    # brand badge top-left
+    badge(img, 95, 95, 56)
     if swipe:
         sf = font("DejaVuSans-Bold.ttf", 26)
         tw = d.textlength("SWIPE  \u25B8", font=sf)
@@ -285,9 +301,9 @@ def headline_card(photo, headline, sub, out, swipe=False):
     block = 70 + lh * len(lines) + sub_h
     y = H - 70 - block
 
-    # brand row:  ------  DIVE INTO MASTERPIECES  ------
+    # brand row:  ------  MY ANIME  ------
     bf = font("DejaVuSans-Bold.ttf", 26)
-    label = "DIVE INTO MASTERPIECES"
+    label = BRAND
     lw = d.textlength(label, font=bf)
     d.text((W / 2, y + 15), label, font=bf, fill=CREAM, anchor="mm")
     d.line((M, y + 15, W / 2 - lw / 2 - 24, y + 15), fill=GOLD, width=5)
@@ -395,8 +411,7 @@ def pill_card(photo, label, headline, footer, out, swipe=False):
                fill=(255, 255, 255), anchor="mm")
     d.line((M, H - 75, W / 2 - 70, H - 75), fill=(120, 120, 120), width=2)
     d.line((W / 2 + 70, H - 75, W - M, H - 75), fill=(120, 120, 120), width=2)
-    d.ellipse((W / 2 - 40, H - 115, W / 2 + 40, H - 35), fill=BG, outline=GOLD, width=3)
-    d.text((W / 2, H - 75), "DIM", font=font("DejaVuSerif-Bold.ttf", 24), fill=CREAM, anchor="mm")
+    badge(img, W / 2, H - 75, 42, ring=3)
     IMAGES.mkdir(exist_ok=True)
     img.save(out, "JPEG", quality=90)
     return out
@@ -430,8 +445,7 @@ def grid_card(items, out):
         d.text((x + tw / 2, y + th - int(170 * scale)), name.upper(), font=nf, fill=(255, 255, 255), anchor="mm")
         d.text((x + tw / 2, y + th - int(85 * scale)), f"#{i + 1}", font=rf,
                fill=RANK_COLORS[i % len(RANK_COLORS)], anchor="mm")
-        d.text((x + tw / 2, y + int(28 * scale) + 6), "DIM", font=font("DejaVuSerif-Bold.ttf", int(26 * scale) + 4),
-               fill=(255, 255, 255), anchor="mm")
+    badge(img, W - 60, 60, 42, ring=3)
     IMAGES.mkdir(exist_ok=True)
     img.save(out, "JPEG", quality=90)
     return out
@@ -530,7 +544,7 @@ def main():
                 results.append(value)
             else:
                 if source.lower() not in ("card", "none"):
-                    print("Falling back to a DIM card.")
+                    print("Falling back to a card.")
                 title, body = card_text(caption, title_override)
                 results.append(card(title, body, name).as_posix())
             if credit and kind and credit not in credits:
