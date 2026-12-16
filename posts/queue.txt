@@ -1,0 +1,6 @@
+Hello Threads! This post was published automatically from GitHub Actions 🤖
+---
+Second post in the queue. Each day the workflow takes the top post, publishes it, and moves it to posted.txt.
+---
+image: https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/320px-Camponotus_flavomarginatus_ant.jpg
+Posts can include a picture too: put "image: <public URL>" on the first line.
