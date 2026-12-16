@@ -1,0 +1,8 @@
+Create a background picture for an anime news post on Threads (Instagram-style social media).
+
+Topic of the post: {topic}
+{scene}
+
+Style: high-quality modern anime key-visual illustration, cinematic lighting, rich colours, depth of field, dramatic and eye-catching.
+Composition: vertical 4:5 picture. Put the main subject in the UPPER half. Keep the lower 40% calm, simple and darker, because a headline will be written there.
+Rules: do not draw any text, letters, numbers, logos or watermarks. Do not copy or recreate existing anime characters, mascots, logos or official artwork; invent original characters and scenes that only capture the mood of the topic.

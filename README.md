@@ -120,8 +120,29 @@ Threads downloads pictures from GitHub's public link (`card`, `ai` and your own 
 Secrets (your token) stay hidden even in a public repo.
 Settings - General - Danger Zone - Change visibility - Public.
 
-### Optional: AI pictures
-1. Create an API key at https://platform.openai.com (needs a payment method).
-2. Add it as the repo secret `OPENAI_API_KEY`.
+### AI pictures with Gemini (Nano Banana)
+Write `ai` as the picture source, and Gemini draws a background for the card:
+```
+style: news
+label: ANIME NEWS
+image: ai | *A NEW SAMURAI ANIME* IS COMING IN 2027 | Studio name · 2027
+image: ai a lone swordsman on a cliff at sunset | ...   (optional: your own scene idea)
+```
+The prompt is built automatically from the ready-made template in `brand/ai-prompt.txt`
+plus the post's headline and caption. Edit that file to change the look of every AI picture.
+
+Setup (one time):
+1. Go to https://aistudio.google.com, sign in, click **Get API key → Create API key**.
+2. Image models usually need **billing turned on** for the key's project (each picture costs money;
+   see Google's pricing page).
+3. GitHub repo → Settings → Secrets and variables → Actions → New secret
+   `GEMINI_API_KEY` = your key.
+4. Optional: to pick the model yourself, add a **variable** (Variables tab, not Secrets)
+   `GEMINI_IMAGE_MODEL`, e.g. `gemini-nano-banana-3`. Without it the script tries
+   Nano Banana 3 first and falls back to Nano Banana 2.1.
+
+If Gemini is not set up or refuses a prompt, the card is still made on a dark background.
+The prompt asks for ORIGINAL characters: AI pictures will not show real anime
+characters (that would copy the studios' work); they show the mood of the news.
 
 Only post pictures you made yourself or have the right to use.

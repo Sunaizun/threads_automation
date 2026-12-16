@@ -41,6 +41,8 @@ jobs:
       - name: Get the picture (find / card / ai)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
         run: python scripts/prepare_image.py
 
       - name: Collect card previews (dry run)

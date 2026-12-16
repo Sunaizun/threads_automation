@@ -12,7 +12,9 @@ SOURCE can be:
   images/my-picture.jpg     your own file in the repo
   https://...               a public picture link
   find Neil Young concert   a FREE picture from Wikimedia Commons (adds credit)
-  ai a stormy sea at dawn   an AI picture (needs OPENAI_API_KEY, costs money)
+  ai                        an AI picture from Gemini (Nano Banana), made with the
+                            ready prompt in brand/ai-prompt.txt (needs GEMINI_API_KEY)
+  ai a lone samurai in rain the same, with your own scene idea added to the prompt
   card                      no photo (dark background)
 
 With a HEADLINE, a news-style card is made: the photo fills the frame, a dark
@@ -154,6 +156,73 @@ def ai(prompt, name):
     except Exception as e:
         print(f"AI image failed: {e}")
         return None
+
+
+# ---------- 2b. generate with Google Gemini (Nano Banana) ----------
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+PROMPT_FILE = Path("brand/ai-prompt.txt")
+
+
+def build_prompt(topic, scene):
+    template = (PROMPT_FILE.read_text(encoding="utf-8") if PROMPT_FILE.exists()
+                else "Anime illustration about: {topic}\n{scene}\nNo text, no logos.")
+    scene = f"Scene idea: {scene}" if scene else ""
+    return template.replace("{topic}", topic).replace("{scene}", scene).strip()
+
+
+def find_image_data(obj):
+    """Search a JSON answer for base64 picture data, whatever its exact shape."""
+    if isinstance(obj, dict):
+        mime = str(obj.get("mime_type") or obj.get("mimeType") or "")
+        data = obj.get("data")
+        if isinstance(data, str) and len(data) > 1000 and (mime.startswith("image") or obj.get("type") == "image"):
+            return data
+        for v in obj.values():
+            found = find_image_data(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = find_image_data(v)
+            if found:
+                return found
+    return None
+
+
+def gemini(prompt, name):
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return None
+    models = [m for m in [os.environ.get("GEMINI_IMAGE_MODEL"),
+                          "gemini-nano-banana-3", "gemini-nano-banana-2.1"] if m]
+    for model in dict.fromkeys(models):
+        try:
+            r = requests.post(GEMINI_URL, timeout=300,
+                              headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                              json={"model": model, "input": prompt,
+                                    "response_format": {"type": "image", "mime_type": "image/jpeg",
+                                                        "aspect_ratio": "4:5"}})
+        except Exception as e:
+            print(f"Gemini request failed: {e}")
+            return None
+        if r.status_code in (400, 404) and "model" in r.text.lower():
+            print(f"Model {model} not available, trying the next one.")
+            continue
+        if not r.ok:
+            print(f"Gemini error {r.status_code}: {r.text[:300]}")
+            return None
+        data = find_image_data(r.json())
+        if not data:
+            print(f"Gemini ({model}) answered without a picture (it may have refused the prompt).")
+            return None
+        img = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
+        IMAGES.mkdir(exist_ok=True)
+        out = IMAGES / f"{name}-ai.jpg"
+        img.save(out, "JPEG", quality=92)
+        print(f"Picture generated with {model}.")
+        return out
+    print("No Gemini image model was available.")
+    return None
 
 
 # ---------- 3. draw a brand fact card ----------
@@ -452,7 +521,7 @@ def grid_card(items, out):
 
 
 # ---------- main ----------
-def resolve(source, caption, name):
+def resolve(source, caption, name, headline=""):
     """Return (kind, value, credit) for a SOURCE; kind is url, path or None."""
     mode, _, arg = source.partition(" ")
     low = mode.lower()
@@ -463,8 +532,15 @@ def resolve(source, caption, name):
     if low == "find":
         found = find(arg or plain(caption)[:80], caption)
         return ("url", found[0], found[1]) if found else (None, None, "")
-    if low == "ai":
-        path = ai(arg or plain(caption)[:300], name)
+    if low in ("ai", "gemini"):
+        topic = re.sub(r"\*", "", headline) or plain(caption)[:200]
+        topic = f"{topic}. {plain(caption)[:200]}" if headline else topic
+        prompt = build_prompt(topic, arg)
+        path = gemini(prompt, name)
+        if not path and low == "ai":
+            path = ai(prompt, name)  # OpenAI, if that key is set instead
+        if not path:
+            print("No AI picture, so the card gets a dark background.")
         return ("path", path.as_posix(), "") if path else (None, None, "")
     if Path(source).exists():
         return "path", source, ""
@@ -517,7 +593,8 @@ def main():
         items = []
         for n, spec in enumerate(specs, 1):
             parts = [p.strip() for p in spec.split("|")]
-            kind, value, credit = resolve(parts[0], caption, f"{base}-{n}")
+            kind, value, credit = resolve(parts[0], caption, f"{base}-{n}",
+                                          parts[1] if len(parts) > 1 else "")
             items.append((load_picture(kind, value) if kind else None, parts[1] if len(parts) > 1 else ""))
             if credit and credit not in credits:
                 credits.append(credit)
@@ -529,10 +606,10 @@ def main():
             sub = parts[2] if len(parts) > 2 else ""
             name = f"{base}-{n}" if len(specs) > 1 else base
             swipe = len(specs) > 1 and n < len(specs)
-            if not headline and not source.lower().startswith(("find", "ai", "card", "none")):
+            if not headline and not source.lower().startswith(("find", "ai", "gemini", "card", "none")):
                 results.append(source)  # own file or link: used as it is
                 continue
-            kind, value, credit = resolve(source, caption, name)
+            kind, value, credit = resolve(source, caption, name, headline)
             if headline:
                 photo = load_picture(kind, value) if kind else None
                 if style == "news":

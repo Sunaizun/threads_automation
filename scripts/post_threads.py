@@ -60,7 +60,7 @@ def parse(post):
     images = []
     while lines and lines[0].strip().lower().startswith("image:"):
         value = lines.pop(0).split(":", 1)[1].strip()
-        if "|" in value or value.lower().split(" ")[0] in ("find", "ai", "card", "none"):
+        if "|" in value or value.lower().split(" ")[0] in ("find", "ai", "gemini", "card", "none"):
             sys.exit(f"Picture not prepared yet: '{value}'. Run scripts/prepare_image.py first.")
         images.append(image_url(value))
     if len(images) > 20:
