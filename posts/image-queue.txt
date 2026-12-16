@@ -1,31 +1,35 @@
-style: facts
-image: find Great Wave off Kanagawa Hokusai | THE *GREAT WAVE* ISN'T A PAINTING | Hokusai · around 1831
-🌊 Hokusai's Great Wave is a woodblock print. Thousands of copies were printed from carved wooden blocks, and that's why many museums around the world own an original.
-
-Which museum would you visit to see it? 👇
-
-#art #Hokusai #GreatWave #masterpiece
----
 style: news
 label: MANGA NEWS
-image: card | *ONE PIECE* TAKES THE TOP TWO SPOTS IN ORICON'S 2026 MANGA RANKING | Vol. 115 and 114 · about 1.1M copies each
-📚 Oricon's 2026 yearly manga chart is out, and One Piece volumes 115 and 114 took first and second place. It's the 13th time the series has held both top spots.
+image: card | EVERY ONE OF *ONE PIECE'S 115 VOLUMES* HAS NOW SOLD OVER 1 MILLION COPIES | Oricon · November 2026
+📚 New record: according to Oricon, all 115 volumes of One Piece have now passed one million copies each in Japan. No other manga has done this.
 
-Have you read the latest volume? 👇
+Which volume is your favourite? 👇
 
-#OnePiece #manga #animenews
+#OnePiece
+---
+style: facts
+image: card | *NARUTO* RAN FOR 15 YEARS AND 700 CHAPTERS | Weekly Shōnen Jump · 1999–2014
+🍥 Naruto's manga ran in Weekly Shōnen Jump from 1999 to 2014: 700 chapters, collected in 72 volumes.
+
+Did you watch the anime, read the manga, or both? 👇
+
+#Naruto
 ---
 style: ranking
-image: find Mona Lisa Louvre Leonardo | Mona Lisa
-image: find Great Wave off Kanagawa Hokusai | The Great Wave
-image: find Van Gogh Starry Night | Starry Night
-image: find Edvard Munch The Scream 1893 | The Scream
-🎨 4 masterpieces, from oldest to newest:
-#1 Mona Lisa (early 1500s)
-#2 The Great Wave (around 1831)
-#3 The Starry Night (1889)
-#4 The Scream (1893)
+image: card | One Piece 115
+image: card | One Piece 114
+image: card | Hunter x Hunter 39
+image: card | Spy x Family 17
+image: card | Frieren 15
+image: card | Kingdom 78
+📊 Japan's best-selling manga volumes of 2026 (Oricon):
+1. One Piece vol. 115 – 1.14M
+2. One Piece vol. 114 – 1.13M
+3. Hunter x Hunter vol. 39 – 734K
+4. Spy x Family vol. 17 – 639K
+5. Frieren vol. 15 – 558K
+6. Kingdom vol. 78 – 533K
 
-Which one would you hang on your wall? 👇
+Which one is on your shelf? 👇
 
-#art #masterpiece
+#manga
