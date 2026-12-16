@@ -1,6 +1,6 @@
 style: news
 label: MANGA NEWS
-image: card | EVERY ONE OF *ONE PIECE'S 115 VOLUMES* HAS NOW SOLD OVER 1 MILLION COPIES | Oricon · November 2026
+image: images/onepiece_115.jpg | EVERY ONE OF *ONE PIECE'S 115 VOLUMES* HAS NOW SOLD OVER 1 MILLION COPIES | Oricon · November 2026
 📚 New record: according to Oricon, all 115 volumes of One Piece have now passed one million copies each in Japan. No other manga has done this.
 
 Which volume is your favourite? 👇
