@@ -1,0 +1,49 @@
+name: Post images to Threads
+
+on:
+  schedule:
+    # Times are UTC. 13:00 UTC = 18:00 in Kazakhstan (UTC+5). Edit as you like.
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only show the next image post, don't publish"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # lets the workflow move the post from queue.txt to posted.txt
+
+concurrency:
+  group: threads-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Publish next post
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          QUEUE_FILE: posts/image-queue.txt
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python scripts/post_threads.py
+
+      - name: Save queue changes
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "threads-bot"
+          git config user.email "threads-bot@users.noreply.github.com"
+          git add posts/
+          git diff --cached --quiet || git commit -m "Posted image to Threads [skip ci]"
+          git pull --rebase
+          git push

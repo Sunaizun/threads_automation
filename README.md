@@ -55,3 +55,23 @@ repos with no activity for 60 days (the bot's commits usually count as activity)
 ## Token expiry
 Tokens last 60 days. `refresh-threads-token.yml` refreshes it twice a month
 automatically. If it ever expires, repeat step 2 and update the secret.
+
+## Image posts (second schedule)
+`post-images.yml` posts from `posts/image-queue.txt` every day at 18:00 Kazakhstan time
+(the text posts stay at 09:00). Both use the same script and never run at the same time.
+
+1. Put the picture in the `images/` folder (JPEG or PNG, under 8 MB; 1080×1350 looks best).
+2. Add a post to `posts/image-queue.txt` with the picture's path on the first line:
+   ```
+   image: images/my-picture.png
+   Your caption here #hashtags
+   ```
+3. Commit and push.
+
+**The repo must be public** for this, because Threads downloads the picture from
+GitHub's public link. Your token stays safe: secrets are never visible, even in a
+public repo. Only the files (posts, pictures, script) become visible.
+If you'd rather keep the repo private, use a full public link instead:
+`image: https://...` (from any image host).
+
+Only post pictures you made yourself or have the right to use.

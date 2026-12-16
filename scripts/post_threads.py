@@ -1,8 +1,11 @@
-"""Publish the next post from posts/queue.txt to Threads.
+"""Publish the next post from a queue file to Threads.
 
 Posts in the queue are separated by a line containing only `---`.
-A post may start with an optional line `image: https://...` (public image URL).
-After a successful publish the post is moved to posts/posted.txt.
+A post may start with an optional line `image: ...`, either a full public URL
+(https://...) or a path to a picture in this repo (images/ghibli.jpg).
+After a successful publish the post is moved to the matching posted file.
+
+Which queue is used comes from QUEUE_FILE (default posts/queue.txt).
 """
 import os
 import sys
@@ -13,13 +16,32 @@ from pathlib import Path
 import requests
 
 API = "https://graph.threads.net/v1.0"
-QUEUE = Path("posts/queue.txt")
-POSTED = Path("posts/posted.txt")
+QUEUE = Path(os.environ.get("QUEUE_FILE") or "posts/queue.txt")
+POSTED = QUEUE.with_name(QUEUE.stem + "-posted.txt")
 SEP = "\n---\n"
 
 TOKEN = os.environ["THREADS_ACCESS_TOKEN"]
-USER_ID = os.environ.get("THREADS_USER_ID", "me")
+USER_ID = os.environ.get("THREADS_USER_ID") or "me"
 DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
+# Where pictures stored in the repo can be downloaded from by Threads.
+# Default: this repo's main branch (the repo must be PUBLIC for this to work).
+IMAGE_BASE_URL = (os.environ.get("IMAGE_BASE_URL") or
+                  f"https://raw.githubusercontent.com/"
+                  f"{os.environ.get('GITHUB_REPOSITORY', '')}/main/").rstrip("/") + "/"
+
+
+def image_url(value):
+    """Turn `images/x.jpg` into a public URL; leave full URLs unchanged."""
+    if value.startswith(("http://", "https://")):
+        return value
+    path = Path(value)
+    if not path.exists():
+        sys.exit(f"Image not found in the repo: {value}")
+    if path.suffix.lower() not in (".jpg", ".jpeg", ".png"):
+        sys.exit(f"Threads accepts only JPEG or PNG images: {value}")
+    if path.stat().st_size > 8 * 1024 * 1024:
+        sys.exit(f"Image is larger than 8 MB: {value}")
+    return IMAGE_BASE_URL + path.as_posix().replace(" ", "%20")
 
 
 def load_queue():
@@ -33,7 +55,7 @@ def parse(post):
     lines = post.split("\n")
     image = None
     if lines[0].lower().startswith("image:"):
-        image = lines[0].split(":", 1)[1].strip()
+        image = image_url(lines[0].split(":", 1)[1].strip())
         lines = lines[1:]
     return "\n".join(lines).strip(), image
 
