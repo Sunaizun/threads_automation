@@ -43,6 +43,22 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python scripts/prepare_image.py
 
+      - name: Collect card previews (dry run)
+        if: ${{ inputs.dry_run == true }}
+        run: |
+          mkdir -p card-preview
+          git ls-files --others --exclude-standard images | xargs -r cp -t card-preview
+          ls card-preview
+
+      - name: Download link for the card previews (dry run)
+        if: ${{ inputs.dry_run == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-preview
+          path: card-preview/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload the picture so Threads can download it
         if: ${{ inputs.dry_run != true }}
         run: |
