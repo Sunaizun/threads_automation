@@ -1,10 +1,4 @@
-style: ranking
-image: ai | One Piece 115
-image: ai | One Piece 114
-image: ai | Hunter x Hunter 39
-image: ai | Spy x Family 17
-image: ai | Frieren 15
-image: ai | Kingdom 78
+image: images/japan-s-best-selling-manga-volumes-of-20-ranking.jpg
 📊 Japan's best-selling manga volumes of 2026 (Oricon):
 1. One Piece vol. 115 – 1.14M
 2. One Piece vol. 114 – 1.13M
